@@ -1,0 +1,197 @@
+{
+  "siteName": "Vladimir Rudyak",
+  "home": {
+    "intro": "I study how the motion and interactions of individual particles shape the behavior of soft materials. My work uses computational and statistical physics to explore active matter, chemical memory, polymers, and microgels.",
+    "featured": "chemotaxis/chemical-trail"
+  },
+  "research": {
+    "intro": "My research uses numerical models to connect microscopic interactions with collective behavior in soft materials and systems driven out of equilibrium.",
+    "themes": [
+      {
+        "title": "Active matter and chemical memory",
+        "description": "How do motile particles respond to chemical cues, including cues they leave behind? I use particle models to study how feedback between motion and chemical fields shapes individual trajectories and collective behavior.",
+        "collection": "chemotaxis"
+      },
+      {
+        "title": "Polymer physics",
+        "description": "I use coarse-grained models to study how chain connectivity and interactions shape polymer conformations and dynamics.",
+        "collection": "polymers"
+      },
+      {
+        "title": "Microgels",
+        "description": "I study how cross-linked polymer networks swell and collapse as their environment changes.",
+        "collection": "microgels"
+      }
+    ]
+  },
+  "simulationsIntro": "Explore models from soft matter and statistical physics, from the motion of a single particle to the behavior of polymer networks.",
+  "about": {
+    "intro": "I’m Vladimir Rudyak, a computational physicist working in soft matter and nonequilibrium statistical physics. I use simulations to study active particles, polymers, and soft materials. This website brings together browser-based demonstrations of the physical mechanisms I work on.",
+    "profiles": {}
+  },
+  "collections": [
+    {
+      "slug": "chemotaxis",
+      "title": "Chemotaxis",
+      "description": "Explore how chemical gradients and trails shape particle motion.",
+      "image": "chemotaxis.webp",
+      "alt": "A winding particle trajectory crosses bands of chemical concentration.",
+      "order": 10
+    },
+    {
+      "slug": "polymers",
+      "title": "Polymers",
+      "description": "Explore how chain connectivity and interactions determine polymer shape and dynamics.",
+      "image": "polymers.webp",
+      "alt": "Connected beads trace a single chain that loops back across itself.",
+      "order": 20
+    },
+    {
+      "slug": "microgels",
+      "title": "Microgels",
+      "description": "Explore how cross-linked polymer particles swell and collapse.",
+      "image": "microgels.webp",
+      "alt": "A broad network with open gaps beside a compact network with the same connectivity.",
+      "order": 30
+    }
+  ],
+  "demos": [
+    {
+      "collection": "chemotaxis",
+      "slug": "chemical-trail",
+      "title": "Following a chemical trail",
+      "description": "Explore how a particle’s earlier motion can influence its future trajectory.",
+      "image": "chemical-trail.webp",
+      "alt": "A looping trajectory returns near an earlier segment surrounded by a diffuse chemical trail.",
+      "order": 20,
+      "engine": "chemical-trail.mjs",
+      "page": {
+        "prompt": "What changes when each excursion leaves a chemical trace for the next one?",
+        "explanation": "Changing a model setting starts a fresh run. Try ABP-like to see weakly biased motion, Channels to look for excursions sharing the same route, and Collapse to see how close the particle stays to the center.",
+        "equations": [
+          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
+          "dφ = χᵣ |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
+          "∂c/∂t = −c/τ꜀ + β G(|𝐱 − 𝐫|), with G(d) = exp(−d² / (2σ²)) / (√(2π) σ) inside the cutoff"
+        ],
+        "model": [
+          "One particle starts at the center of an empty field with a uniformly random heading. The angle ψ is measured from the concentration gradient to the intrinsic heading. The rotational term favors either direction along a trail, while the translational term pulls the normalized velocity toward higher concentration. Wₜ is a Wiener process. The field decays locally with e-folding time τ꜀ and has no diffusion.",
+          "The browser demo uses a square of side 2 and resets at the first of two events, a timer expiry or contact with the square edge. Each automatic reset returns the particle to the center with a fresh random heading and restarts the timer. Coincident events count once. The field persists and the excursion ends at the reset point.",
+          "Euler–Maruyama uses Δt = 0.0025, v₀ = 1, Dᵣ = 1 and c₀ = 0.001. The visible 2000 × 2000 cell-centered grid has Δx = 0.001 and a padded border. Concentration is sampled by bilinear interpolation. The gradient uses centered differences of that interpolation one grid spacing to either side of the particle.",
+          "Each step samples the field and advances position and angle, then decays the old field by exp(−h/τ꜀) and adds βhG(d) at cells within 0.05 of the motion segment’s midpoint. Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak, Shinehorn and Roichman, New Journal of Physics 28, 092001 (2026), Figure 1 and §§7.1–7.2",
+          "url": "https://doi.org/10.1088/1367-2630/aea7cb"
+        }
+      ]
+    },
+    {
+      "collection": "chemotaxis",
+      "slug": "chemical-trail-2",
+      "title": "Following a chemical trail 2",
+      "description": "Explore how a particle’s earlier motion can influence its future trajectory.",
+      "image": "chemical-trail.webp",
+      "alt": "A looping trajectory returns near an earlier segment surrounded by a diffuse chemical trail.",
+      "order": 30,
+      "engine": "chemical-trail.mjs",
+      "engineLayout": "compact",
+      "page": {
+        "prompt": "What changes when each excursion leaves a chemical trace for the next one?",
+        "explanation": "Changing a model setting starts a fresh run. Try ABP-like to see weakly biased motion, Channels to look for excursions sharing the same route, and Collapse to see how close the particle stays to the center.",
+        "equations": [
+          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
+          "dφ = χᵣ |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
+          "∂c/∂t = −c/τ꜀ + β G(|𝐱 − 𝐫|), with G(d) = exp(−d² / (2σ²)) / (√(2π) σ) inside the cutoff"
+        ],
+        "model": [
+          "One particle starts at the center of an empty field with a uniformly random heading. The angle ψ is measured from the concentration gradient to the intrinsic heading. The rotational term favors either direction along a trail, while the translational term pulls the normalized velocity toward higher concentration. Wₜ is a Wiener process. The field decays locally with e-folding time τ꜀ and has no diffusion.",
+          "The browser demo uses a square of side 2 and resets at the first of two events, a timer expiry or contact with the square edge. Each automatic reset returns the particle to the center with a fresh random heading and restarts the timer. Coincident events count once. The field persists and the excursion ends at the reset point.",
+          "Euler–Maruyama uses Δt = 0.0025, v₀ = 1, Dᵣ = 1 and c₀ = 0.001. The visible 2000 × 2000 cell-centered grid has Δx = 0.001 and a padded border. Concentration is sampled by bilinear interpolation. The gradient uses centered differences of that interpolation one grid spacing to either side of the particle.",
+          "Each step samples the field and advances position and angle, then decays the old field by exp(−h/τ꜀) and adds βhG(d) at cells within 0.05 of the motion segment’s midpoint. Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak, Shinehorn and Roichman, New Journal of Physics 28, 092001 (2026), Figure 1 and §§7.1–7.2",
+          "url": "https://doi.org/10.1088/1367-2630/aea7cb"
+        }
+      ]
+    },
+    {
+      "collection": "chemotaxis",
+      "slug": "target-reinforcement",
+      "title": "Finding and revisiting a target",
+      "description": "Move a target and watch how a particle’s chemical trail affects its return.",
+      "image": "target-reinforcement.webp",
+      "alt": "A particle trail links the central reset point to a circular target in the chemical field.",
+      "order": 40,
+      "engine": "chemical-trail.mjs",
+      "engineLayout": "target",
+      "page": {
+        "prompt": "How quickly does a particle learn to revisit a target, and what happens when you move it?",
+        "explanation": "Start playback and watch for the target flash and the jump in secretion. Once a trail has formed, move the target and see whether the particle finds the new location. Try a boost of 1× to see what happens with heading reversal alone.",
+        "model": [
+          "On each entry the particle reverses its intrinsic heading and renews its secretion boost. Excess secretion halves once per boost half-life and can persist through automatic resets. The chemical field has its own decay time and stays in place when you edit settings.",
+          "The chart counts the first arrival in each excursion. Every physical entry can still trigger the boost. Changing a setting starts a new trailing estimate at the marked time. The old curve stays visible while the new window fills.",
+          "This demo shows the history of a single run. Estimating how the rate scales with target size requires the paper’s ensemble protocol."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak, Shinehorn and Roichman, New Journal of Physics 28, 092001 (2026), Figure 3 and §§4, 7.3",
+          "url": "https://doi.org/10.1088/1367-2630/aea7cb"
+        }
+      ]
+    },
+    {
+      "collection": "polymers",
+      "slug": "coil-globule",
+      "title": "Polymer coil and globule",
+      "description": "Compare extended and compact conformations of a bead–spring chain.",
+      "image": "coil-globule.webp",
+      "alt": "A loose, looping coil on the left and a more compact chain on the right contain the same number of beads.",
+      "order": 10,
+      "page": {
+        "explanation": "Compare the area occupied by the two chains and the proximity of beads far apart along the chain. The example illustrates how the same connectivity can accommodate quite different conformations."
+      }
+    },
+    {
+      "collection": "polymers",
+      "slug": "chain-relaxation",
+      "title": "Chain relaxation",
+      "description": "Follow a stretched chain as it relaxes toward equilibrium.",
+      "image": "chain-relaxation.webp",
+      "alt": "Three sketches show a chain progressing from nearly straight to increasingly coiled.",
+      "order": 20,
+      "page": {
+        "explanation": "Compare the end-to-end distance across the three sketches. This distance is one observable a future demo could track as the chain relaxes after stretching."
+      }
+    },
+    {
+      "collection": "microgels",
+      "slug": "swelling",
+      "title": "Microgel swelling",
+      "description": "Compare swollen and compact states of a cross-linked polymer network.",
+      "image": "swelling.webp",
+      "alt": "The same cross-linked network is drawn at two sizes to show closer nodes in the compact state.",
+      "order": 10,
+      "page": {
+        "explanation": "Follow matching junctions across the two sketches. The network changes size and junction spacing while retaining the same pattern of connections."
+      }
+    },
+    {
+      "collection": "microgels",
+      "slug": "cross-link-density",
+      "title": "Cross-link density",
+      "description": "Compare the structure of networks with different densities of cross-links.",
+      "image": "cross-link-density.webp",
+      "alt": "Two networks have the same node positions, with more cross-link connections drawn in the network on the right.",
+      "order": 20,
+      "page": {
+        "explanation": "Compare the number of links between junctions in the two sketches. A future demo could use networks with different densities of cross-links to explore how connectivity affects structure."
+      }
+    }
+  ]
+}
