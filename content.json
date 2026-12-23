@@ -1,30 +1,47 @@
 {
   "siteName": "Vladimir Rudyak",
+  "siteHeadline": "Soft and Complex Matter Simulations",
   "home": {
     "intro": "I study how the motion and interactions of individual particles shape the behavior of soft materials. My work uses computational and statistical physics to explore active matter, chemical memory, polymers, and microgels.",
-    "featured": "chemotaxis/chemical-trail"
+    "featured": "tests/chemical-trail"
   },
   "research": {
-    "intro": "My research uses numerical models to connect microscopic interactions with collective behavior in soft materials and systems driven out of equilibrium.",
-    "themes": [
+    "employment": "I am a Senior Researcher at the School of Physics and Astronomy, Tel Aviv University, Israel.",
+    "intro": "My research focuses on statistical physics and soft matter, including active matter, chemotaxis and chemical memory, collective dynamics and stochastic processes, polymers, microgels, and liquid crystals. I use computational models to study how microscopic interactions give rise to collective behavior, self-organization, and phase transitions, and develop efficient algorithms for particle simulations.",
+    "profiles": {
+      "scholar": "https://scholar.google.com/citations?user=2B3getQAAAAJ",
+      "researchgate": "https://www.researchgate.net/profile/Vladimir-Rudyak",
+      "scopus": "https://www.scopus.com/authid/detail.uri?authorId=9733844600"
+    },
+    "cv": "assets/Rudyak_CV_2026_10.pdf",
+    "publications": [
       {
-        "title": "Active matter and chemical memory",
-        "description": "How do motile particles respond to chemical cues, including cues they leave behind? I use particle models to study how feedback between motion and chemical fields shapes individual trajectories and collective behavior.",
-        "collection": "chemotaxis"
+        "title": "Rank-dependent optimal resetting in multiparticle search",
+        "authors": "Vatash, R., Goldfarb, E., Rudyak, V. Yu., & Roichman, Y.",
+        "journal": "Soft Matter",
+        "citation": "22(48), 8230–8239 (2026)",
+        "doi": "10.1039/d6sm00919k",
+        "simulations": ["resetting/rank-dependent-arrival", "chemotaxis/focusing-on-a-target"]
       },
       {
-        "title": "Polymer physics",
-        "description": "I use coarse-grained models to study how chain connectivity and interactions shape polymer conformations and dynamics.",
-        "collection": "polymers"
+        "title": "Channel formation enhances target consumption by chemotactic active Brownian particles",
+        "authors": "Rudyak, V. Yu., Shinehorn, S., & Roichman, Y.",
+        "journal": "New Journal of Physics",
+        "citation": "28(9), 092001 (2026)",
+        "doi": "10.1088/1367-2630/aea7cb",
+        "simulations": ["tests/chemical-trail", "chemotaxis/chemical-trail-2", "chemotaxis/target-reinforcement"]
       },
       {
-        "title": "Microgels",
-        "description": "I study how cross-linked polymer networks swell and collapse as their environment changes.",
-        "collection": "microgels"
+        "title": "Efficient open-source GPU implementation for multi-agent autochemotactic 2D modeling",
+        "authors": "Rudyak, V. Yu., & Roichman, Y.",
+        "journal": "Computer Physics Communications",
+        "citation": "327, 110285 (2026)",
+        "doi": "10.1016/j.cpc.2026.110285",
+        "simulations": ["tests/collective-chemotaxis", "tests/collective-chemotaxis-simd", "chemotaxis/collective-chemotaxis-multicore", "chemotaxis/focusing-on-a-target"]
       }
     ]
   },
-  "simulationsIntro": "Explore models from soft matter and statistical physics, from the motion of a single particle to the behavior of polymer networks.",
+  "simulationsIntro": "Explore models from soft matter and statistical physics, from the motion of a single particle to collective dynamics and stochastic search.",
   "about": {
     "intro": "I’m Vladimir Rudyak, a computational physicist working in soft matter and nonequilibrium statistical physics. I use simulations to study active particles, polymers, and soft materials. This website brings together browser-based demonstrations of the physical mechanisms I work on.",
     "profiles": {}
@@ -39,27 +56,57 @@
       "order": 10
     },
     {
-      "slug": "polymers",
-      "title": "Polymers",
-      "description": "Explore how chain connectivity and interactions determine polymer shape and dynamics.",
-      "image": "polymers.webp",
-      "alt": "Connected beads trace a single chain that loops back across itself.",
-      "order": 20
+      "slug": "resetting",
+      "title": "Resetting",
+      "description": "Explore how stochastic restarts change the time needed to complete a search.",
+      "image": "rank-dependent-arrival.webp",
+      "alt": "Six independent searchers travel toward a shared target, with dashed arrows returning them to their home positions.",
+      "order": 40
     },
     {
-      "slug": "microgels",
-      "title": "Microgels",
-      "description": "Explore how cross-linked polymer particles swell and collapse.",
-      "image": "microgels.webp",
-      "alt": "A broad network with open gaps beside a compact network with the same connectivity.",
-      "order": 30
+      "slug": "tests",
+      "title": "Tests",
+      "description": "Explore test versions of particle simulations.",
+      "image": "collective-chemotaxis.webp",
+      "alt": "Three simulation snapshots show scattered trails, a compact cluster, and trails evolving from an aligned start.",
+      "order": 50
     }
   ],
   "demos": [
     {
-      "collection": "chemotaxis",
+      "collection": "resetting",
+      "slug": "rank-dependent-arrival",
+      "title": "Rank dependent arrival",
+      "description": "Explore how the optimum resetting rate depends on how many searchers must arrive and where they start.",
+      "image": "rank-dependent-arrival.webp",
+      "alt": "Six searchers with different home positions and a chart of optimal resetting rates for successive arrivals.",
+      "order": 10,
+      "engine": "rank-dependent-arrival.mjs",
+      "page": {
+        "prompt": "How often should you restart a search if you need one arrival, several, or everyone?",
+        "explanation": "Begin with all six walkers the same distance from the target. Change the number of arrivals needed and compare the shallow minimum for the first arrival with the deeper minimum for later arrivals. Then spread the starting distances and see how the rank with the highest optimal reset rate changes. Changing the required rank during a trial preserves that trial's history.",
+        "equations": [
+          "dx = √(2D) dW, x > 0, with absorption at x = 0 and independent resetting x → dᵢ at rate r.",
+          "Q̃ᵣ(s|dᵢ) = [1 − exp(−dᵢ√((s+r)/D))] / [s + r exp(−dᵢ√((s+r)/D))]",
+          "⟨T₍k₎⟩ = ∫₀∞ P[T₍k₎ > t] dt, where T₍k₎ is the kth distinct arrival."
+        ],
+        "model": [
+          "Six independent Brownian walkers diffuse on the open half-line and have separate exponential reset clocks. Each walker returns to its own starting point and stops at its first hit. The lanes identify walkers and share the same position axis. Distances, times and rates are normalized by the mean starting distance d̄, d̄²/D and D/d̄² respectively.",
+          "The symmetric projected hexagon has normalized starting distances 1 + √2 CV cos(2πi/6), i = 0,…,5, in ascending order. CV is the population standard deviation divided by the mean. At CV = 0 all six starts coincide.",
+          "The animation samples exact excursion hit and reset times and renders a conditioned Brownian bridge between fixed simulation checkpoints. The theoretical curves use fixed-Talbot inversion, a Poisson-binomial survivor-count distribution and numerical integration. With zero resetting, mean arrival times for ranks five and six are infinite."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Vatash, Goldfarb, Rudyak and Roichman, Soft Matter 22, 8230–8239 (2026), §§2.1–2.2 and Fig. 2",
+          "url": "https://doi.org/10.1039/d6sm00919k"
+        }
+      ]
+    },
+    {
+      "collection": "tests",
       "slug": "chemical-trail",
-      "title": "Following a chemical trail",
+      "title": "Following a chemical trail Test",
       "description": "Explore how a particle’s earlier motion can influence its future trajectory.",
       "image": "chemical-trail.webp",
       "alt": "A looping trajectory returns near an earlier segment surrounded by a diffuse chemical trail.",
@@ -69,15 +116,15 @@
         "prompt": "What changes when each excursion leaves a chemical trace for the next one?",
         "explanation": "Changing a model setting starts a fresh run. Try ABP-like to see weakly biased motion, Channels to look for excursions sharing the same route, and Collapse to see how close the particle stays to the center.",
         "equations": [
-          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
-          "dφ = χᵣ |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
+          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = v₀ 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
+          "dφ = (χᵣ/2) |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
           "∂c/∂t = −c/τ꜀ + β G(|𝐱 − 𝐫|), with G(d) = exp(−d² / (2σ²)) / (√(2π) σ) inside the cutoff"
         ],
         "model": [
           "One particle starts at the center of an empty field with a uniformly random heading. The angle ψ is measured from the concentration gradient to the intrinsic heading. The rotational term favors either direction along a trail, while the translational term pulls the normalized velocity toward higher concentration. Wₜ is a Wiener process. The field decays locally with e-folding time τ꜀ and has no diffusion.",
           "The browser demo uses a square of side 2 and resets at the first of two events, a timer expiry or contact with the square edge. Each automatic reset returns the particle to the center with a fresh random heading and restarts the timer. Coincident events count once. The field persists and the excursion ends at the reset point.",
           "Euler–Maruyama uses Δt = 0.0025, v₀ = 1, Dᵣ = 1 and c₀ = 0.001. The visible 2000 × 2000 cell-centered grid has Δx = 0.001 and a padded border. Concentration is sampled by bilinear interpolation. The gradient uses centered differences of that interpolation one grid spacing to either side of the particle.",
-          "Each step samples the field and advances position and angle, then decays the old field by exp(−h/τ꜀) and adds βhG(d) at cells within 0.05 of the motion segment’s midpoint. Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
+          "Each step samples the field and advances position and angle, then adds βhG(d) at cells within 0.05 of the new particle position and decays the resulting field by exp(−h/τ꜀). Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
         ]
       },
       "publications": [
@@ -90,7 +137,7 @@
     {
       "collection": "chemotaxis",
       "slug": "chemical-trail-2",
-      "title": "Following a chemical trail 2",
+      "title": "Following a chemical trail",
       "description": "Explore how a particle’s earlier motion can influence its future trajectory.",
       "image": "chemical-trail.webp",
       "alt": "A looping trajectory returns near an earlier segment surrounded by a diffuse chemical trail.",
@@ -101,15 +148,15 @@
         "prompt": "What changes when each excursion leaves a chemical trace for the next one?",
         "explanation": "Changing a model setting starts a fresh run. Try ABP-like to see weakly biased motion, Channels to look for excursions sharing the same route, and Collapse to see how close the particle stays to the center.",
         "equations": [
-          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
-          "dφ = χᵣ |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
+          "d𝐫 = v₀ (𝐮 / |𝐮|) dt, with 𝐮 = v₀ 𝐧 + χₜ ∇c / (c + c₀) and 𝐧 = (cos φ, sin φ)",
+          "dφ = (χᵣ/2) |∇c| sin(2ψ) / (c + c₀) dt + √(2Dᵣ) dWₜ",
           "∂c/∂t = −c/τ꜀ + β G(|𝐱 − 𝐫|), with G(d) = exp(−d² / (2σ²)) / (√(2π) σ) inside the cutoff"
         ],
         "model": [
           "One particle starts at the center of an empty field with a uniformly random heading. The angle ψ is measured from the concentration gradient to the intrinsic heading. The rotational term favors either direction along a trail, while the translational term pulls the normalized velocity toward higher concentration. Wₜ is a Wiener process. The field decays locally with e-folding time τ꜀ and has no diffusion.",
           "The browser demo uses a square of side 2 and resets at the first of two events, a timer expiry or contact with the square edge. Each automatic reset returns the particle to the center with a fresh random heading and restarts the timer. Coincident events count once. The field persists and the excursion ends at the reset point.",
           "Euler–Maruyama uses Δt = 0.0025, v₀ = 1, Dᵣ = 1 and c₀ = 0.001. The visible 2000 × 2000 cell-centered grid has Δx = 0.001 and a padded border. Concentration is sampled by bilinear interpolation. The gradient uses centered differences of that interpolation one grid spacing to either side of the particle.",
-          "Each step samples the field and advances position and angle, then decays the old field by exp(−h/τ꜀) and adds βhG(d) at cells within 0.05 of the motion segment’s midpoint. Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
+          "Each step samples the field and advances position and angle, then adds βhG(d) at cells within 0.05 of the new particle position and decays the resulting field by exp(−h/τ꜀). Here h is the step or the fraction ended by a reset, σ = 0.01 and β = 1. The kernel uses the solver’s one-dimensional Gaussian density evaluated at radial distance. The grid samples retain that prefactor with no area or discrete-sum renormalization. Deposition follows the physical segments before and after a reset."
         ]
       },
       "publications": [
@@ -122,7 +169,7 @@
     {
       "collection": "chemotaxis",
       "slug": "target-reinforcement",
-      "title": "Finding and revisiting a target",
+      "title": "Revisiting a target",
       "description": "Move a target and watch how a particle’s chemical trail affects its return.",
       "image": "target-reinforcement.webp",
       "alt": "A particle trail links the central reset point to a circular target in the chemical field.",
@@ -134,7 +181,7 @@
         "explanation": "Start playback and watch for the target flash and the jump in secretion. Once a trail has formed, move the target and see whether the particle finds the new location. Try a boost of 1× to see what happens with heading reversal alone.",
         "model": [
           "On each entry the particle reverses its intrinsic heading and renews its secretion boost. Excess secretion halves once per boost half-life and can persist through automatic resets. The chemical field has its own decay time and stays in place when you edit settings.",
-          "The chart counts the first arrival in each excursion. Every physical entry can still trigger the boost. Changing a setting starts a new trailing estimate at the marked time. The old curve stays visible while the new window fills.",
+          "The chart counts the first arrival in each excursion. Every physical entry can still trigger the boost. The trailing rate uses 10 simulation time units at Slow or Normal speed, 50 at Fast, and 200 at Ultra. The plot retains the most recent 10,000 simulation time units. Changing a model setting starts a new trailing estimate at the marked time. Reset and the three presets clear the field and chart while retaining the current playback state.",
           "This demo shows the history of a single run. Estimating how the rate scales with target size requires the paper’s ensemble protocol."
         ]
       },
@@ -146,51 +193,96 @@
       ]
     },
     {
-      "collection": "polymers",
-      "slug": "coil-globule",
-      "title": "Polymer coil and globule",
-      "description": "Compare extended and compact conformations of a bead–spring chain.",
-      "image": "coil-globule.webp",
-      "alt": "A loose, looping coil on the left and a more compact chain on the right contain the same number of beads.",
-      "order": 10,
+      "collection": "tests",
+      "slug": "collective-chemotaxis",
+      "title": "Clustering and Following",
+      "description": "Compare how 64 particles cluster and follow trails in a shared chemical field.",
+      "image": "collective-chemotaxis.webp",
+      "alt": "Three simulation snapshots show scattered trails, a compact cluster, and trails evolving from an aligned start.",
+      "order": 50,
+      "engine": "collective-chemotaxis.mjs",
       "page": {
-        "explanation": "Compare the area occupied by the two chains and the proximity of beads far apart along the chain. The example illustrates how the same connectivity can accommodate quite different conformations."
-      }
+        "prompt": "How does the starting arrangement change where 64 particles go and how often they crowd together?",
+        "explanation": "Start with Random, then try Cluster, Center, or Line. Follow the trails across the periodic edges and watch the neighbor distribution change as the 10-unit window fills. Turn chemosensitivity off to keep secretion with no steering by the field. Changing the box size starts a fresh run with a chemical decay time of 20.",
+        "model": [
+          "Each particle combines its intrinsic heading multiplied by the selected propulsion speed, short-range repulsion, and steering by the total chemical gradient, including its own trail. The model normalizes that direction to the selected propulsion speed. The intrinsic heading changes through the GCPS rotational response χᵣ sin(ψ) cos(ψ) |∇c|/(c + c₀) and Brownian noise. Cluster starts from a centered hexagonal lattice with spacing 0.005.",
+          "Each step adds a Gaussian deposit at every particle’s new position, then decays the resulting chemical field with the selected e-folding time. The histogram pools all 64 particles’ neighbor counts every 0.05 simulation time units. Committing a chemosensitivity, propulsion speed, or decay time change starts a new window at the current state."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak and Roichman, Computer Physics Communications 327, 110285 (2026), §§2–4",
+          "url": "https://doi.org/10.1016/j.cpc.2026.110285"
+        }
+      ]
     },
     {
-      "collection": "polymers",
-      "slug": "chain-relaxation",
-      "title": "Chain relaxation",
-      "description": "Follow a stretched chain as it relaxes toward equilibrium.",
-      "image": "chain-relaxation.webp",
-      "alt": "Three sketches show a chain progressing from nearly straight to increasingly coiled.",
-      "order": 20,
+      "collection": "tests",
+      "slug": "collective-chemotaxis-simd",
+      "title": "Clustering and Following SIMD",
+      "description": "Explore the same 64-particle collective chemotaxis model with WebAssembly SIMD deposition.",
+      "image": "collective-chemotaxis.webp",
+      "alt": "Three simulation snapshots show scattered trails, a compact cluster, and trails evolving from an aligned start.",
+      "order": 55,
+      "engine": "collective-chemotaxis.mjs",
+      "engineLayout": "collective-simd",
       "page": {
-        "explanation": "Compare the end-to-end distance across the three sketches. This distance is one observable a future demo could track as the chain relaxes after stretching."
-      }
+        "prompt": "How does the starting arrangement change where 64 particles go and how often they crowd together?",
+        "explanation": "Start with Random, then try Cluster, Center, or Line. Follow the trails across the periodic edges and watch the neighbor distribution change as the 10-unit window fills. Turn chemosensitivity off to keep secretion with no steering by the field. Changing the box size starts a fresh run with a chemical decay time of 20.",
+        "model": [
+          "This version uses the same model, grid, timestep and integration scheme as Clustering and Following. Its deposition kernel updates adjacent grid cells using WebAssembly SIMD, with 64-bit arithmetic and the original 32-bit concentration storage.",
+          "The playback controls show the active deposition backend. Browsers that cannot run WebAssembly SIMD can use the scalar WebAssembly or JavaScript kernels."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak and Roichman, Computer Physics Communications 327, 110285 (2026), §§2–4",
+          "url": "https://doi.org/10.1016/j.cpc.2026.110285"
+        }
+      ]
     },
     {
-      "collection": "microgels",
-      "slug": "swelling",
-      "title": "Microgel swelling",
-      "description": "Compare swollen and compact states of a cross-linked polymer network.",
-      "image": "swelling.webp",
-      "alt": "The same cross-linked network is drawn at two sizes to show closer nodes in the compact state.",
-      "order": 10,
+      "collection": "chemotaxis",
+      "slug": "collective-chemotaxis-multicore",
+      "title": "Clustering and channelling",
+      "description": "Explore collective chemotaxis with four CPU workers in Ultra playback mode.",
+      "image": "collective-chemotaxis.webp",
+      "alt": "Three simulation snapshots show scattered trails, a compact cluster, and trails evolving from an aligned start.",
+      "order": 57,
+      "engine": "collective-chemotaxis.mjs",
+      "engineLayout": "collective-multicore",
       "page": {
-        "explanation": "Follow matching junctions across the two sketches. The network changes size and junction spacing while retaining the same pattern of connections."
-      }
+        "prompt": "How does the starting arrangement change where 64 particles go and how often they crowd together?",
+        "explanation": "Start with Random, then try Cluster, Center, or Line. Slow, Normal and Fast use one physics worker. Ultra distributes chemical deposition across four CPU workers. Switching speeds continues the current simulation.",
+        "model": [
+          "The model, timestep, field grid and integration order match Clustering and Following SIMD. In Ultra, all four workers use the shared chemical field, with disjoint interleaved grid rows and the same particle deposition order within each cell.",
+          "The playback controls show the actual worker count. The browser needs cross-origin isolation to share the chemical field. If shared memory is unavailable, the demo uses one worker."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Rudyak and Roichman, Computer Physics Communications 327, 110285 (2026), §§2–4",
+          "url": "https://doi.org/10.1016/j.cpc.2026.110285"
+        }
+      ]
     },
     {
-      "collection": "microgels",
-      "slug": "cross-link-density",
-      "title": "Cross-link density",
-      "description": "Compare the structure of networks with different densities of cross-links.",
-      "image": "cross-link-density.webp",
-      "alt": "Two networks have the same node positions, with more cross-link connections drawn in the network on the right.",
-      "order": 20,
+      "collection": "chemotaxis",
+      "slug": "focusing-on-a-target",
+      "title": "Focusing on a target",
+      "description": "See whether a movable target can draw 64 trail-following particles into the same area.",
+      "image": "focusing-on-a-target.webp",
+      "alt": "Particles and their chemical trails in a square arena with a circular target and a dashed counting ring.",
+      "order": 60,
+      "engine": "collective-chemotaxis.mjs",
+      "engineLayout": "collective-target",
       "page": {
-        "explanation": "Compare the number of links between junctions in the two sketches. A future demo could use networks with different densities of cross-links to explore how connectivity affects structure."
+        "prompt": "Can the trail left by one particle help the others find the target?",
+        "explanation": "Watch the target flash when a particle enters. The left chart tracks hits per unit of simulation time, while the right chart counts particles inside the dashed ring. Move the target after trails have formed and watch how both measures respond.",
+        "model": [
+          "The 64 particles follow the Clustering and Following model in a periodic square. A particle reverses its intrinsic heading on entry and temporarily secretes more chemical. Excess secretion halves once per boost half-life. Physical re-entries count as new hits.",
+          "The left chart estimates the hit rate over the trailing 50 simulation time units. The right chart counts particles within the target radius plus 0.05, including particles inside the target. Changing target geometry or a model setting starts a new hit-rate window and preserves the chemical field. Moving or resizing the target over a particle adds no hit."
+        ]
       }
     }
   ]

@@ -1,6 +1,8 @@
 export const HIT_RATE_WINDOW = 50;
-const SAMPLE_INTERVAL = 0.5;
-const MAX_SAMPLES = 1800;
+export const TARGET_PLOT_WINDOW = 10000;
+export const TARGET_RATE_WINDOWS = Object.freeze({ slow: 10, normal: 10, fast: 50, ultra: 200 });
+export const TARGET_SAMPLE_INTERVAL = 0.5;
+export const MAX_TARGET_SAMPLES = 1800;
 
 export function trailingRate(arrivals, start, time, window) {
   const duration = Math.min(window, time - start);
@@ -10,10 +12,12 @@ export function trailingRate(arrivals, start, time, window) {
 }
 
 export class HitRateHistory {
-  constructor(window) {
+  constructor(window, { plotWindow, retentionWindow = window } = {}) {
     this.window = window;
+    this.plotWindow = plotWindow;
+    this.retentionWindow = retentionWindow;
     this.start = 0;
-    this.nextSample = SAMPLE_INTERVAL;
+    this.nextSample = TARGET_SAMPLE_INTERVAL;
     this.arrivals = [];
     this.samples = [{ time: 0, rate: null }];
   }
@@ -26,15 +30,30 @@ export class HitRateHistory {
   advance(time, inclusive = true) {
     while (this.nextSample < time || (inclusive && this.nextSample === time)) {
       this.save(this.nextSample);
-      this.nextSample += SAMPLE_INTERVAL;
+      this.nextSample += TARGET_SAMPLE_INTERVAL;
     }
-    this.arrivals = this.arrivals.filter((arrival) => arrival > time - this.window);
+    this.arrivals = this.arrivals.filter((arrival) => arrival > time - this.retentionWindow);
+    if (this.plotWindow !== undefined) {
+      let expired = 0;
+      while (expired < this.samples.length && this.samples[expired].time < time - this.plotWindow) expired++;
+      if (expired) this.samples.splice(0, expired);
+    }
   }
 
   save(time, change) {
     const { rate } = trailingRate(this.arrivals, this.start, time, this.window);
     this.samples.push({ time, rate, change });
-    if (this.samples.length > MAX_SAMPLES) this.samples.splice(0, Math.floor(MAX_SAMPLES / 10));
+    if (this.plotWindow === undefined && this.samples.length > MAX_TARGET_SAMPLES) {
+      this.samples.splice(0, Math.floor(MAX_TARGET_SAMPLES / 10));
+    }
+  }
+
+  setWindow(window, time) {
+    if (window === this.window) return;
+    this.advance(time);
+    if (this.samples.at(-1)?.time !== time) this.save(time);
+    this.window = window;
+    this.save(time);
   }
 
   change(time, label) {
@@ -42,7 +61,7 @@ export class HitRateHistory {
     if (time > this.start) this.save(time);
     this.start = time;
     this.arrivals = [];
-    this.nextSample = time + SAMPLE_INTERVAL;
+    this.nextSample = time + TARGET_SAMPLE_INTERVAL;
     this.save(time, label);
   }
 

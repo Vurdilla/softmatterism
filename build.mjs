@@ -36,8 +36,9 @@ function relative(from, target) {
 
 const nav = [['Home', ''], ['Research', 'research/'], ['Simulations', 'simulations/'], ['About', 'about/']];
 
-function layout(route, section, title, body, engine) {
+function layout(route, section, title, body, engine, scopedEngine = false) {
   const home = relative(route, '');
+  const engineRoot = scopedEngine ? route : 'assets/';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -51,7 +52,7 @@ function layout(route, section, title, body, engine) {
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="${home}">${escape(content.siteName)}</a>
+      <a class="wordmark" href="${home}">${escape(content.siteHeadline)}</a>
       <nav aria-label="Main navigation">
         <ul>${nav.map(([label, target]) => {
           const current = section === target ? ` aria-current="${route === target ? 'page' : 'location'}"` : '';
@@ -66,7 +67,7 @@ function layout(route, section, title, body, engine) {
   <footer class="site-footer"><div class="shell footer-inner">
     <span>${escape(content.siteName)}</span><span>Soft matter &amp; statistical physics</span>
   </div></footer>
-  ${engine ? `<script type="module" src="${escape(relative(route, `assets/${moduleDirectory}/${engine}`))}"></script>` : ''}
+  ${engine ? `<script type="module" src="${escape(relative(route, `${engineRoot}${moduleDirectory}/${engine}`))}"></script>` : ''}
 </body>
 </html>
 `;
@@ -112,13 +113,14 @@ function references(items) {
 }
 
 const routes = new Map();
-function addPage(route, section, title, body, engine) {
+function addPage(route, section, title, body, engine, scopedEngine = false) {
   if (routes.has(route)) throw new Error(`Duplicate page route: /${route}`);
-  routes.set(route, layout(route, section, title, body, engine));
+  routes.set(route, layout(route, section, title, body, engine, scopedEngine));
 }
 
 const simulations = 'simulations/';
 if (!featured) throw new Error('Choose an existing demo for home.featured.');
+await readFile(file(content.research.cv));
 for (const record of [...collections, ...demos]) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(record.slug)) throw new Error(`Invalid slug: ${record.slug}`);
   await readFile(file(`assets/previews/${record.image}`));
@@ -151,25 +153,42 @@ addPage('', '', content.siteName, `
   </div>`);
 
 addPage('research/', 'research/', 'Research', `
-  ${heading('Research', content.research.intro)}
-  <div class="research-themes">
-    ${content.research.themes.map((theme) => {
-      const topic = topics.get(theme.collection);
-      if (!topic) throw new Error(`Unknown collection for research theme: ${theme.collection}`);
-      return `<section class="research-theme">
-        <h2>${escape(theme.title)}</h2>
-        <div class="prose">
-          <p>${escape(theme.description)}</p>
-          <a class="text-link" href="${relative('research/', collectionRoute(topic.slug))}">${escape(topic.title)} simulations <span aria-hidden="true">→</span></a>
-          ${theme.publications?.length ? `<h3>Selected publications</h3>${references(theme.publications)}` : ''}
-        </div>
-      </section>`;
-    }).join('')}
-  </div>`);
+  <header class="page-heading">
+    <h1>Research</h1>
+    <div class="prose research-summary">
+      <p>${escape(content.research.employment)}</p>
+      <p>${escape(content.research.intro)}</p>
+      <ul class="research-links">
+        ${[['Google Scholar', 'scholar'], ['ResearchGate', 'researchgate'], ['Scopus', 'scopus']].map(([label, key]) =>
+          `<li><a class="text-link" href="${escape(content.research.profiles[key])}">${label}</a></li>`).join('')}
+        <li><a class="text-link" href="${escape(relative('research/', content.research.cv))}" download>Download full CV (PDF)</a></li>
+      </ul>
+    </div>
+  </header>
+  <section class="prose research-publications">
+    <h2>Publications related to simulations</h2>
+    <ul class="publication-list">
+      ${content.research.publications.map((publication) => {
+        const related = publication.simulations.map((slug) => {
+          const demo = demos.find((entry) => `${entry.collection}/${entry.slug}` === slug);
+          if (!demo) throw new Error(`Unknown simulation for publication: ${slug}`);
+          return `<a class="text-link" href="${relative('research/', demoRoute(demo))}">${escape(demo.title)}</a>`;
+        });
+        return `<li>
+          <h3>${escape(publication.title)}</h3>
+          <p>${escape(publication.authors)}</p>
+          <p><cite>${escape(publication.journal)}</cite> ${escape(publication.citation)}
+            <a class="text-link publication-doi" href="https://doi.org/${escape(publication.doi)}">DOI</a>
+          </p>
+          <p class="publication-simulations">Related simulations: ${related.join(' · ')}</p>
+        </li>`;
+      }).join('')}
+    </ul>
+  </section>`);
 
 addPage(simulations, simulations, 'Simulations', `
   ${heading('Simulations', content.simulationsIntro)}
-  <div class="preview-label catalogue-label"><p class="eyebrow">Topic collections</p><p>Schematic previews</p></div>
+  <div class="preview-label catalogue-label"><p class="eyebrow">Collections by Topic</p></div>
   <div class="catalogue">${collections.map((collection) => card(simulations, collectionRoute(collection.slug), collection)).join('')}</div>`);
 
 const profileFields = [['Academic email', 'email'], ['ORCID', 'orcid'], ['Google Scholar', 'scholar'], ['GitHub', 'github']];
@@ -190,8 +209,7 @@ for (const collection of collections) {
   addPage(route, simulations, collection.title, `
     ${breadcrumb(route, [['Simulations', simulations]], collection.title)}
     ${heading(collection.title, collection.description)}
-    ${entries.length ? `<div class="preview-label catalogue-label"><p class="eyebrow">Demos</p><p>Schematic previews</p></div>
-      <div class="catalogue">${entries.map((demo) => card(route, demoRoute(demo), demo)).join('')}</div>` : ''}`);
+    ${entries.length ? `<div class="catalogue">${entries.map((demo) => card(route, demoRoute(demo), demo)).join('')}</div>` : ''}`);
 }
 
 for (const demo of demos) {
@@ -215,7 +233,7 @@ for (const demo of demos) {
         ${equations?.length ? `<ul class="model-equations">${equations.map((equation) => `<li>${escape(equation)}</li>`).join('')}</ul>` : ''}
         ${model ? [model].flat().map((paragraph) => `<p>${escape(paragraph)}</p>`).join('') : ''}
         ${references(demo.publications)}` : ''}
-    </section>`, demo.engine);
+    </section>`, demo.engine, demo.engineLayout === 'collective-multicore');
 }
 
 await mkdir(output, { recursive: true });
@@ -234,4 +252,9 @@ await Promise.all([...routes].map(async ([route, html]) => {
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), html);
 }));
+for (const demo of demos.filter((record) => record.engineLayout === 'collective-multicore')) {
+  // Service-worker scopes are restricted to their directory on static hosts.
+  await cp(file('assets/collective-isolation-worker.js'), new URL(`${demoRoute(demo)}isolation-worker.js`, output));
+  await cp(new URL(`assets/${moduleDirectory}/`, output), new URL(`${demoRoute(demo)}${moduleDirectory}/`, output), { recursive: true });
+}
 console.log(`Built ${routes.size} pages in dist/.`);

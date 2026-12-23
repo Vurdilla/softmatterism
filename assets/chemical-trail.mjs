@@ -1,8 +1,8 @@
 import { ARENA_CENTER, ARENA_SIZE, DEFAULTS, PRESETS, SENSITIVITIES } from './chemical-trail-model.mjs';
+import { playbackControls, sensitivityInput, updatePlaybackSpeed, updateSensitivity } from './chemical-trail-controls.mjs';
 import { MFPT_TICKS, VIRIDIS_COLORS } from './chemical-trail-mfpt.mjs?v=5';
 import { drawRadialProfile } from './chemical-trail-profile.mjs?v=3';
 
-const MAX_SENSITIVITY = 2;
 const DECAY_TIMES = [0.25, 0.35, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 200, 256, 320, 400, 450, 600, 900];
 const RESET_RATES = Array.from({ length: 20 }, (_, index) => (index + 1) / 8);
 const formatRate = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
@@ -10,7 +10,6 @@ const RECENT_EXCURSIONS = 6;
 const TRAIL_FADE_TIME = 5000;
 const ARROW_LENGTH = 21;
 const HEADING_LENGTH = 14;
-const SPEEDS = ['Slow', 'Normal', 'Fast', 'Ultra'];
 const RESET_LABELS = { boundary: 'Boundary', timer: 'Timer' };
 
 async function initialize(stage) {
@@ -18,33 +17,26 @@ async function initialize(stage) {
   const panel = document.createElement('div');
   const compact = stage.dataset.engineLayout === 'compact';
   const hasTarget = stage.dataset.engineLayout === 'target';
+  const compactLayout = compact || hasTarget;
   const { attachTargetControls, targetChart, targetHandle, targetInputs } = hasTarget
     ? await import('./target-reinforcement.mjs') : {};
+  const presets = hasTarget ? (await import('./target-reinforcement-model.mjs')).TARGET_PRESETS : PRESETS;
   const startingSpeed = hasTarget ? 'Fast' : 'Normal';
   panel.className = 'chemical-trail';
-  panel.classList.toggle('chemical-trail--compact', compact);
+  panel.classList.toggle('chemical-trail--compact', compactLayout);
   panel.classList.toggle('chemical-trail--target', hasTarget);
-  const slider = (input, min, max) => compact ? `<div class="trail-slider">
+  const slider = (input, min, max) => compactLayout ? `<div class="trail-slider">
     <span aria-hidden="true">${min}</span>${input}<span aria-hidden="true">${max}</span>
   </div>` : input;
   const readout = `<div class="trail-readout">
     <span>Simulation time <strong data-time>0.0</strong></span>
     <span>Resets <strong data-resets>0</strong></span>
-    ${compact ? '' : '<span data-last-reset hidden></span>'}
+    ${compactLayout ? '' : '<span data-last-reset hidden></span>'}
   </div>`;
-  const playback = `<div class="trail-playback">
-        <button class="button primary" type="button" aria-label="Play" data-playback></button>
-        <div class="trail-speed">
-          <label for="trail-speed">Simulation speed</label>
-          <input id="trail-speed" type="range" min="0" max="${SPEEDS.length - 1}" step="1" value="${SPEEDS.indexOf(startingSpeed)}" aria-valuetext="${startingSpeed}">
-          <div class="trail-range" aria-hidden="true">${SPEEDS.map((name) => `<span>${name}</span>`).join('')}</div>
-          ${compact ? '<p class="trail-speed-current" aria-hidden="true" data-speed-current>Normal</p>' : ''}
-        </div>
-        ${compact ? readout : ''}
-      </div>`;
+  const playback = playbackControls('trail-speed', startingSpeed, compactLayout ? readout : '', compactLayout);
   panel.innerHTML = `
     <figure class="trail-figure">
-      ${hasTarget ? '' : playback}
+      ${playback}
       <div class="trail-arena">
         <canvas class="trail-heatmap" aria-hidden="true"></canvas>
         <canvas class="trail-particle" role="img" aria-label="Live particle and chemical field in a 2 by 2 arena" aria-describedby="trail-caption"></canvas>
@@ -72,32 +64,31 @@ async function initialize(stage) {
         <p>The black dot and arrow show the particle and its velocity. Paths trace recent excursions. ${hasTarget ? 'The small ring marks the central reset point.' : '<span data-heading-caption>Faint lines from the center show the last 100 starting headings.</span>'}</p>
       </figcaption>
     </figure>
-    ${compact || hasTarget ? '<div class="trail-sidebar">' : ''}
-    ${hasTarget ? playback : ''}
+    ${compactLayout ? '<div class="trail-sidebar">' : ''}
     <section class="trail-controls" aria-labelledby="trail-controls-title">
       <h2 id="trail-controls-title">Controls</h2>
-      ${hasTarget ? targetInputs : ''}
+      ${hasTarget ? targetInputs(slider) : ''}
       <div class="trail-control">
         <label for="trail-sensitivity">Chemosensitivity</label>
         <span class="trail-value" data-value="sensitivity" aria-hidden="true"></span>
-        ${slider(`<input id="trail-sensitivity" data-parameter="sensitivity" type="range" min="0" max="${MAX_SENSITIVITY * SENSITIVITIES.translation}" step="0.0001">`, 'Off', 'Stronger')}
-        ${compact ? '' : '<div class="trail-range" aria-hidden="true"><span>Off</span><span>Stronger</span></div>'}
+        ${slider(sensitivityInput('trail-sensitivity'), 'Off', 'Stronger')}
+        ${compactLayout ? '' : '<div class="trail-range" aria-hidden="true"><span>Off</span><span>Stronger</span></div>'}
       </div>
       <div class="trail-control">
         <label for="trail-decay">Chemical decay time</label>
         <span class="trail-value" data-value="decayTime" aria-hidden="true"></span>
-        ${slider(`<input id="trail-decay" data-parameter="decayTime" type="range" min="0" max="${DECAY_TIMES.length - 1}" step="1"${compact ? '' : ' aria-describedby="trail-decay-help"'}>`, DECAY_TIMES[0], DECAY_TIMES.at(-1))}
-        ${compact ? '' : '<p class="trail-range" id="trail-decay-help">τ<sub>c</sub> is the e-folding time.</p>'}
+        ${slider(`<input id="trail-decay" data-parameter="decayTime" type="range" min="0" max="${DECAY_TIMES.length - 1}" step="1"${compactLayout ? '' : ' aria-describedby="trail-decay-help"'}>`, DECAY_TIMES[0], DECAY_TIMES.at(-1))}
+        ${compactLayout ? '' : '<p class="trail-range" id="trail-decay-help">τ<sub>c</sub> is the e-folding time.</p>'}
       </div>
       <div class="trail-control">
         <label for="trail-reset-rate">Reset rate</label>
         <span class="trail-value" data-value="resetRate" aria-hidden="true"></span>
-        ${slider(`<input id="trail-reset-rate" data-parameter="resetRate" type="range" min="0" max="${RESET_RATES.length - 1}" step="1"${compact ? '' : ' aria-describedby="trail-reset-help"'}>`, RESET_RATES[0], RESET_RATES.at(-1))}
-        ${compact ? '' : '<p class="trail-range" id="trail-reset-help">Reaching an edge also triggers a reset.</p>'}
+        ${slider(`<input id="trail-reset-rate" data-parameter="resetRate" type="range" min="0" max="${RESET_RATES.length - 1}" step="1"${compactLayout ? '' : ' aria-describedby="trail-reset-help"'}>`, RESET_RATES[0], RESET_RATES.at(-1))}
+        ${compactLayout ? '' : '<p class="trail-range" id="trail-reset-help">Reaching an edge also triggers a reset.</p>'}
       </div>
       <div class="trail-actions">
-        <button class="button primary" type="button" data-reset>${hasTarget ? 'Fresh run' : 'Reset'}</button>
-        ${hasTarget ? '' : PRESETS.map(({ name }) => `<button class="button secondary" type="button" data-preset>${name}</button>`).join('')}
+        <button class="button primary" type="button" data-reset>Reset</button>
+        ${presets.map(({ name }) => `<button class="button secondary" type="button" data-preset>${name}</button>`).join('')}
       </div>
       ${compact ? `<div class="trail-view-options">
         <label><input type="checkbox" data-show-headings checked> Initial directions</label>
@@ -107,7 +98,7 @@ async function initialize(stage) {
           <label><input type="radio" name="trail-heatmap" value="mfpt"> MFPT field</label>
         </fieldset>
       </div>` : ''}
-      ${compact ? '' : readout}
+      ${compactLayout ? '' : readout}
       <p class="trail-announcement" role="status"></p>
     </section>
     ${compact ? `<section class="trail-profile" aria-labelledby="trail-profile-title">
@@ -117,7 +108,7 @@ async function initialize(stage) {
         <span>≤ 10% unvisited</span><span>&gt; 10% unvisited</span>
       </div>
       <p id="trail-profile-note">Unvisited cells use the current simulation time.</p>
-    </section>` : ''}${compact || hasTarget ? '</div>' : ''}`;
+    </section>` : ''}${compactLayout ? '</div>' : ''}`;
 
   const arena = panel.querySelector('.trail-arena');
   const heatmap = panel.querySelector('.trail-heatmap');
@@ -161,17 +152,12 @@ async function initialize(stage) {
 
   function updateValue(input) {
     const name = input.dataset.parameter;
-    const rawValue = input.valueAsNumber;
     const display = panel.querySelector(`[data-value="${name}"]`);
+    if (name === 'sensitivity') return updateSensitivity(input, display);
+    const rawValue = input.valueAsNumber;
     let value;
     let spoken;
-    if (name === 'sensitivity') {
-      value = rawValue / SENSITIVITIES.translation;
-      const translation = rawValue.toFixed(5);
-      const rotation = (value * SENSITIVITIES.rotation).toFixed(4);
-      display.innerHTML = `χ<sub>T</sub> ${translation} · χ<sub>R</sub> ${rotation}`;
-      spoken = `Translational sensitivity ${translation}. Rotational sensitivity ${rotation}.`;
-    } else if (name === 'decayTime') {
+    if (name === 'decayTime') {
       value = DECAY_TIMES[rawValue];
       display.textContent = `${value} time units`;
       spoken = display.textContent;
@@ -196,13 +182,13 @@ async function initialize(stage) {
     }
   }
 
-  function restart(parameters, message) {
+  function restart(parameters, message, targetSettings) {
     revision++;
     paths = [{ points: [], updatedAt: 0 }];
     lastResetAt = -Infinity;
     heatContext.clearRect(0, 0, heatmap.width, heatmap.height);
     requestDraw();
-    worker.postMessage({ type: 'restart', parameters, revision });
+    worker.postMessage({ type: 'restart', parameters, targetSettings, revision });
     announcement.textContent = message;
   }
 
@@ -213,8 +199,8 @@ async function initialize(stage) {
     updateRunning();
   }
   panel.querySelector('[data-reset]').addEventListener('click', () => {
-    restart(undefined, 'Simulation reset and playback started.');
-    setPlaying(true);
+    restart(undefined, hasTarget ? 'Simulation reset.' : 'Simulation reset and playback started.');
+    if (!hasTarget) setPlaying(true);
   });
 
   for (const input of controls) {
@@ -231,18 +217,17 @@ async function initialize(stage) {
     });
   }
   panel.querySelectorAll('[data-preset]').forEach((button, index) => {
-    const { name, parameters } = PRESETS[index];
+    const { name, parameters, targetSettings } = presets[index];
     button.addEventListener('click', () => {
       showParameters(parameters);
-      restart(parameters, `${name} preset applied. Simulation reset.`);
+      targetControls?.updateResetRate(parameters.resetRate);
+      const geometry = targetControls?.applyPreset(targetSettings);
+      restart(parameters, `${name} preset applied. Simulation reset.`, geometry);
     });
   });
   playButton.addEventListener('click', () => setPlaying(!playing));
   speedInput.addEventListener('input', () => {
-    const speed = SPEEDS[speedInput.valueAsNumber];
-    speedInput.setAttribute('aria-valuetext', speed);
-    if (currentSpeed) currentSpeed.textContent = speed;
-    worker.postMessage({ type: 'speed', speed: speed.toLowerCase() });
+    worker.postMessage({ type: 'speed', speed: updatePlaybackSpeed(speedInput, currentSpeed) });
   });
 
   if (compact) {

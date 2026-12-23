@@ -144,8 +144,8 @@ export class ChemicalTrail {
     const { sensitivity } = this.parameters;
     const nx = Math.cos(this.heading);
     const ny = Math.sin(this.heading);
-    let ux = nx;
-    let uy = ny;
+    let ux = SPEED * nx;
+    let uy = SPEED * ny;
     let rotation = 0;
     if (sensitivity > 0) {
       const field = this.field;
@@ -160,8 +160,8 @@ export class ChemicalTrail {
       uy += chiT * gy / denominator;
       const magnitude = Math.hypot(gx, gy);
       if (magnitude > 0) {
-        // sin(2ψ) with ψ measured from the gradient to the heading.
-        rotation = 2 * chiR * (gx * nx + gy * ny) * (gx * ny - gy * nx) / (magnitude * denominator);
+        // GCPS uses sin(ψ) cos(ψ), with ψ measured from the gradient to the heading.
+        rotation = chiR * (gx * nx + gy * ny) * (gx * ny - gy * nx) / (magnitude * denominator);
       }
     }
 
@@ -195,9 +195,9 @@ export class ChemicalTrail {
         const endX = Math.max(0, Math.min(ARENA_SIZE, this.x + vx * duration));
         const endY = Math.max(0, Math.min(ARENA_SIZE, this.y + vy * duration));
         this.heading += rotation * duration + Math.sqrt(2 * ROTATIONAL_DIFFUSION * duration) * this.gaussian();
-        this.field.decay(Math.exp(-duration / decayTime));
         const secretion = target ? target.secrete(duration) : duration;
-        this.field.deposit((this.x + endX) / 2, (this.y + endY) / 2, secretion);
+        this.field.deposit(endX, endY, secretion);
+        this.field.decay(Math.exp(-duration / decayTime));
         this.x = endX;
         this.y = endY;
         this.age += duration;

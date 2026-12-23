@@ -1,4 +1,4 @@
-import { ARENA_CENTER, ARENA_SIZE, DEFAULTS, SPEED } from './chemical-trail-model.mjs';
+import { ARENA_CENTER, ARENA_SIZE, DEFAULTS, SENSITIVITIES, SPEED } from './chemical-trail-model.mjs';
 
 export const MIN_RADIUS = 0.03;
 export const MAX_RADIUS = 0.30;
@@ -11,6 +11,16 @@ export const TARGET_DEFAULTS = Object.freeze({
   boost: 10,
   halfLife: 1 / DEFAULTS.resetRate,
 });
+
+export const TARGET_PRESETS = [
+  { name: 'ABP-like', boost: 1, halfLife: 1, translation: 0, decayTime: 32 },
+  { name: 'Weak channels', boost: 25, halfLife: 0.75, translation: 0.006, decayTime: 64 },
+  { name: 'Strong channels', boost: 80, halfLife: 0.90, translation: 0.009, decayTime: 64 },
+].map(({ name, boost, halfLife, translation, decayTime }) => ({
+  name,
+  parameters: { sensitivity: translation / SENSITIVITIES.translation, decayTime, resetRate: 1 },
+  targetSettings: { radius: 0.05, boost, halfLife },
+}));
 
 export function moveTarget({ x, y, radius }, previous) {
   x = Math.min(ARENA_SIZE - radius, Math.max(radius, x));
@@ -30,6 +40,21 @@ export function radiusLimit({ x, y }) {
 
 export function isReachable({ x, y, radius }, resetRate) {
   return Math.hypot(x - ARENA_CENTER, y - ARENA_CENTER) - radius <= SPEED / resetRate + EPSILON;
+}
+
+export function circleEntryTime(dx, dy, vx, vy, radius) {
+  const approach = -(dx * vx + dy * vy);
+  if (approach <= 0) return Infinity;
+  const speedSquared = vx * vx + vy * vy;
+  const cross = dx * vy - dy * vx;
+  const discriminant = speedSquared * radius ** 2 - cross ** 2;
+  if (discriminant <= EPSILON * speedSquared * radius ** 2) return Infinity;
+  // Rationalized smaller quadratic root, stable near the circle.
+  return Math.max(0, (dx * dx + dy * dy - radius ** 2) / (approach + Math.sqrt(discriminant)));
+}
+
+export function boostDecay(duration, halfLife) {
+  return -Math.expm1(-Math.LN2 * duration / halfLife);
 }
 
 export class TargetReinforcement {
@@ -54,9 +79,11 @@ export class TargetReinforcement {
   configure(changes) {
     const previous = this.settings;
     const { x, y, radius } = previous;
-    const geometry = changes.x !== undefined || changes.y !== undefined
-      ? moveTarget({ x: changes.x ?? x, y: changes.y ?? y, radius }, previous) : { x, y, radius };
-    if (changes.radius !== undefined) {
+    const move = changes.x !== undefined || changes.y !== undefined;
+    const nextRadius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, changes.radius ?? radius));
+    const geometry = move
+      ? moveTarget({ x: changes.x ?? x, y: changes.y ?? y, radius: nextRadius }, previous) : { x, y, radius };
+    if (!move && changes.radius !== undefined) {
       geometry.radius = Math.max(MIN_RADIUS, Math.min(radiusLimit(geometry), changes.radius));
     }
     const moved = Math.abs(geometry.x - previous.x) > EPSILON || Math.abs(geometry.y - previous.y) > EPSILON;
@@ -77,16 +104,7 @@ export class TargetReinforcement {
   entryTime(vx, vy) {
     if (this.inside) return Infinity;
     const { x, y, radius } = this.settings;
-    const dx = this.model.x - x;
-    const dy = this.model.y - y;
-    const approach = -(dx * vx + dy * vy);
-    if (approach <= 0) return Infinity;
-    const speedSquared = vx * vx + vy * vy;
-    const cross = dx * vy - dy * vx;
-    const discriminant = speedSquared * radius ** 2 - cross ** 2;
-    if (discriminant <= EPSILON * speedSquared * radius ** 2) return Infinity;
-    // Rationalized smaller quadratic root, stable near the circle.
-    return Math.max(0, (dx * dx + dy * dy - radius ** 2) / (approach + Math.sqrt(discriminant)));
+    return circleEntryTime(this.model.x - x, this.model.y - y, vx, vy, radius);
   }
 
   checkExit() {
@@ -111,7 +129,7 @@ export class TargetReinforcement {
   secrete(duration) {
     if (this.excess === 0) return duration;
     const decayRate = Math.LN2 / this.settings.halfLife;
-    const lostFraction = -Math.expm1(-decayRate * duration);
+    const lostFraction = boostDecay(duration, this.settings.halfLife);
     const integrated = duration + this.excess * lostFraction / decayRate;
     this.excess *= 1 - lostFraction;
     return integrated;

@@ -31,14 +31,18 @@ for (let i = 0; i < palette.length; i++) {
 
 const model = new ChemicalTrail();
 const routeOptions = new URL(self.location.href).searchParams;
-const [{ HitRateHistory, HIT_RATE_WINDOW }, { TargetReinforcement }] = routeOptions.has('target')
+const [{ HitRateHistory, TARGET_PLOT_WINDOW, TARGET_RATE_WINDOWS }, { TargetReinforcement }] = routeOptions.has('target')
   ? await Promise.all([import('./target-hit-rate.mjs'), import('./target-reinforcement-model.mjs')])
   : [{}, {}];
 const firstPassage = routeOptions.has('mfpt') ? new FirstPassageField() : null;
 const target = routeOptions.has('target') ? new TargetReinforcement(model, (time, first) => {
   if (first) history.arrival(time);
 }) : null;
-let history = target ? new HitRateHistory(HIT_RATE_WINDOW) : null;
+let rateWindow = TARGET_RATE_WINDOWS?.normal;
+function createTargetHistory() {
+  return new HitRateHistory(rateWindow, { plotWindow: TARGET_PLOT_WINDOW, retentionWindow: TARGET_RATE_WINDOWS.ultra });
+}
+let history = target ? createTargetHistory() : null;
 let nextChart = 0;
 firstPassage?.beginExcursion(model.x, model.y, model.time);
 let heatmapMode = 'chemical';
@@ -150,6 +154,11 @@ self.onmessage = ({ data }) => {
   if (data.type === 'speed') {
     stepsPerSecond = STEPS_PER_SECOND[data.speed];
     resetPlaybackClock(performance.now());
+    if (target && rateWindow !== TARGET_RATE_WINDOWS[data.speed]) {
+      rateWindow = TARGET_RATE_WINDOWS[data.speed];
+      history.setWindow(rateWindow, model.time);
+      sendFrame(false, true);
+    }
   }
   if (target && data.type === 'target-settings' && target.configure(data.changes)) {
     history.change(model.time, data.label);
@@ -167,8 +176,9 @@ self.onmessage = ({ data }) => {
   if (data.type === 'restart') {
     model.restart(data.parameters);
     if (target) {
+      if (data.targetSettings) target.configure(data.targetSettings);
       target.restart();
-      history = new HitRateHistory(HIT_RATE_WINDOW);
+      history = createTargetHistory();
     }
     firstPassage?.restart(model.x, model.y, model.time);
     reset = null;
