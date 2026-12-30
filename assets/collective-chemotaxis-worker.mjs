@@ -124,6 +124,7 @@ self.onmessage = ({ data }) => {
       break;
     case 'configure':
       model.configure(data.parameters);
+      if (data.targetSettings) model.target?.configure(data.targetSettings, model);
       if (data.commit) {
         model.restartHistory(data.label);
         sendFrame();

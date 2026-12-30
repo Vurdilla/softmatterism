@@ -4,6 +4,7 @@ import { boostDecay, circleEntryTime, TARGET_DEFAULTS } from './target-reinforce
 export const MIN_TARGET_RADIUS = 0.005;
 export const MAX_TARGET_RADIUS = 0.1;
 export const TARGET_MARGIN = 0.05;
+const WALL_TOLERANCE = 1e-12;
 
 export function defaultCollectiveTarget(side) {
   return { x: side * 0.75, y: side / 2, radius: 0.01, boost: TARGET_DEFAULTS.boost, halfLife: TARGET_DEFAULTS.halfLife };
@@ -21,7 +22,7 @@ function minimumImage(distance, side) {
 
 export class CollectiveTarget {
   constructor(particles) {
-    this.inside = new Uint8Array(particles);
+    this.touching = new Uint8Array(particles);
     this.excess = new Float64Array(particles);
     this.approachX = new Float64Array(particles);
     this.approachY = new Float64Array(particles);
@@ -37,7 +38,7 @@ export class CollectiveTarget {
     this.rate = new HitRateHistory(HIT_RATE_WINDOW);
     this.countSamples = [];
     this.countStart = 0;
-    this.updateInside(model);
+    this.placeParticlesOutside(model);
     this.sampleCount(model);
   }
 
@@ -46,7 +47,10 @@ export class CollectiveTarget {
     const next = fitTarget({ ...previous, ...changes }, model.side);
     if (!Object.keys(next).some((key) => next[key] !== previous[key])) return false;
     this.settings = next;
-    if (next.x !== previous.x || next.y !== previous.y || next.radius !== previous.radius) this.updateInside(model);
+    if (next.x !== previous.x || next.y !== previous.y || next.radius !== previous.radius) this.placeParticlesOutside(model);
+    if (next.boost < previous.boost) {
+      for (let i = 0; i < this.excess.length; i++) this.excess[i] = Math.min(this.excess[i], next.boost - 1);
+    }
     return true;
   }
 
@@ -54,22 +58,46 @@ export class CollectiveTarget {
     return minimumImage(x - this.settings.x, side) ** 2 + minimumImage(y - this.settings.y, side) ** 2;
   }
 
-  contains(x, y, side) {
-    return this.distanceSquared(x, y, side) <= (this.settings.radius + 1e-12) ** 2;
+  placeParticlesOutside(model) {
+    for (let i = 0; i < this.touching.length; i++) this.touching[i] = this.keepOutside(model, i);
   }
 
-  updateInside({ x, y, side }) {
-    for (let i = 0; i < x.length; i++) this.inside[i] = this.contains(x[i], y[i], side);
+  keepOutside({ x, y, heading, side }, i) {
+    const { x: cx, y: cy, radius } = this.settings;
+    const dx = minimumImage(x[i] - cx, side);
+    const dy = minimumImage(y[i] - cy, side);
+    const squared = dx * dx + dy * dy;
+    if (squared > (radius + WALL_TOLERANCE) ** 2) return false;
+    if (squared < radius ** 2) {
+      // Moving or resizing a target can cover particles. Put their centers
+      // on the nearest exterior surface without registering a collision.
+      const distance = Math.sqrt(squared);
+      const nx = distance ? dx / distance : Math.cos(heading[i]);
+      const ny = distance ? dy / distance : Math.sin(heading[i]);
+      const correction = radius + WALL_TOLERANCE / 2 - distance;
+      const nextX = x[i] + correction * nx;
+      const nextY = y[i] + correction * ny;
+      x[i] = nextX - side * Math.floor(nextX / side);
+      y[i] = nextY - side * Math.floor(nextY / side);
+    }
+    return true;
   }
 
-  entryTime(i, x, y, vx, vy, side) {
-    if (this.inside[i]) return Infinity;
+  entryTime(x, y, vx, vy, side) {
     return circleEntryTime(minimumImage(x - this.settings.x, side), minimumImage(y - this.settings.y, side),
       vx, vy, this.settings.radius);
   }
 
+  reflect(x, y, vx, vy, side) {
+    const dx = minimumImage(x - this.settings.x, side);
+    const dy = minimumImage(y - this.settings.y, side);
+    const twiceNormalComponent = 2 * (vx * dx + vy * dy) / (dx * dx + dy * dy);
+    return [vx - twiceNormalComponent * dx, vy - twiceNormalComponent * dy];
+  }
+
   contact(i, time) {
-    this.inside[i] = 1;
+    if (this.touching[i]) return;
+    this.touching[i] = 1;
     this.excess[i] = this.settings.boost - 1;
     this.arrivals.push(time);
     this.contacts++;

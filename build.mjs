@@ -11,6 +11,7 @@ const collections = sorted(content.collections);
 const demos = sorted(content.demos);
 const collectionRoute = (slug) => `simulations/${slug}/`;
 const demoRoute = (demo) => `${collectionRoute(demo.collection)}${demo.slug}/`;
+const usesScopedWorker = (demo) => demo.engineLayout === 'collective-multicore' || demo.engineLayout === 'collective-target';
 const topics = new Map(collections.map((collection) => [collection.slug, collection]));
 const featured = demos.find((demo) => `${demo.collection}/${demo.slug}` === content.home.featured);
 const assetPath = file('assets/');
@@ -233,7 +234,7 @@ for (const demo of demos) {
         ${equations?.length ? `<ul class="model-equations">${equations.map((equation) => `<li>${escape(equation)}</li>`).join('')}</ul>` : ''}
         ${model ? [model].flat().map((paragraph) => `<p>${escape(paragraph)}</p>`).join('') : ''}
         ${references(demo.publications)}` : ''}
-    </section>`, demo.engine, demo.engineLayout === 'collective-multicore');
+    </section>`, demo.engine, usesScopedWorker(demo));
 }
 
 await mkdir(output, { recursive: true });
@@ -252,7 +253,7 @@ await Promise.all([...routes].map(async ([route, html]) => {
   await mkdir(directory, { recursive: true });
   await writeFile(new URL('index.html', directory), html);
 }));
-for (const demo of demos.filter((record) => record.engineLayout === 'collective-multicore')) {
+for (const demo of demos.filter(usesScopedWorker)) {
   // Service-worker scopes are restricted to their directory on static hosts.
   await cp(file('assets/collective-isolation-worker.js'), new URL(`${demoRoute(demo)}isolation-worker.js`, output));
   await cp(new URL(`assets/${moduleDirectory}/`, output), new URL(`${demoRoute(demo)}${moduleDirectory}/`, output), { recursive: true });

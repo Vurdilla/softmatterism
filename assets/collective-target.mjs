@@ -37,7 +37,8 @@ export function collectiveTargetInputs(slider) {
 }
 
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
-const countSeries = { value: (point) => point.count, axis: 'Particles', integerTicks: true, breakOnChange: true };
+const countSeries = { value: (point) => point.count, axis: 'Particles', breakOnChange: true,
+  yAxis: { max: 65, ticks: [0, 16, 32, 48, 64] } };
 
 export function attachCollectiveTarget(panel, side, send, setEditing) {
   const arena = panel.querySelector('.trail-arena');
@@ -51,6 +52,7 @@ export function attachCollectiveTarget(panel, side, send, setEditing) {
   const countValue = panel.querySelector('[data-target-count]');
   const distance = panel.querySelector('[data-target-distance]');
   const changeLabel = panel.querySelector('[data-target-change]');
+  const inputs = panel.querySelectorAll('[data-target-setting]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let settings = defaultCollectiveTarget(side);
   let lastContacts = 0;
@@ -102,19 +104,20 @@ export function attachCollectiveTarget(panel, side, send, setEditing) {
     setEditing,
   });
 
-  for (const input of panel.querySelectorAll('[data-target-setting]')) {
+  function showValue(input) {
     const key = input.dataset.targetSetting;
-    const value = panel.querySelector(`[data-value="target-${key}"]`);
+    const text = number.format(input.valueAsNumber) + (key === 'boost' ? '×' : '');
+    input.setAttribute('aria-valuetext', text);
+    panel.querySelector(`[data-value="target-${key}"]`).textContent = text;
+  }
+
+  for (const input of inputs) {
+    const key = input.dataset.targetSetting;
     const labels = { radius: 'Target radius changed', boost: 'Secretion boost changed', halfLife: 'Boost half-life changed' };
-    const showValue = () => {
-      const text = number.format(input.valueAsNumber) + (key === 'boost' ? '×' : '');
-      input.setAttribute('aria-valuetext', text);
-      value.textContent = text;
-    };
     input.value = settings[key];
-    showValue();
+    showValue(input);
     input.addEventListener('input', () => {
-      showValue();
+      showValue(input);
       if (key === 'radius') showTarget(fitTarget({ ...settings, radius: input.valueAsNumber }, side));
     });
     input.addEventListener('change', () => {
@@ -124,6 +127,17 @@ export function attachCollectiveTarget(panel, side, send, setEditing) {
   showPosition();
 
   return {
+    setBoostSettings({ boost, halfLife }) {
+      if (boost === settings.boost && halfLife === settings.halfLife) return false;
+      settings = { ...settings, boost, halfLife };
+      for (const input of inputs) {
+        const key = input.dataset.targetSetting;
+        if (key === 'radius') continue;
+        input.value = settings[key];
+        showValue(input);
+      }
+      return true;
+    },
     restart(nextSide) {
       if (nextSide !== side) {
         const scale = nextSide / side;

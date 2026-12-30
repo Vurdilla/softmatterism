@@ -1,18 +1,16 @@
-import { SENSITIVITIES as TRAIL_SENSITIVITIES } from './chemical-trail-model.mjs';
 import { createRandom } from './chemical-trail-random.mjs';
 import { CollectiveTarget } from './collective-target-model.mjs';
 import { createDepositionStorage, createSharedDepositionStorage } from './collective-deposition.mjs';
 
 export const PARTICLES = 64;
 export const STEP_TIME = 0.0025;
-export const COLLECTIVE_TARGET_STEP_TIME = 0.005;
 export const GRID_SPACING = 0.001;
 export const NEIGHBOR_RADIUS = 0.05;
 export const SAMPLE_INTERVAL = 0.05;
 export const WINDOW_TIME = 10;
 export const DEFAULTS = Object.freeze({ side: 0.5, sensitivity: 1, speed: 1, decayTime: 20 });
 export const SENSITIVITIES = Object.freeze({ translation: 0.008, rotation: 0.20 });
-export const COLLECTIVE_TARGET_DEFAULTS = Object.freeze({ side: 2, sensitivity: 1, speed: 1, decayTime: 2 });
+export const COLLECTIVE_TARGET_DEFAULTS = Object.freeze({ ...DEFAULTS, side: 2, decayTime: 2 });
 
 const REPULSION_STRENGTH = 10; // PPepsilon
 const REPULSION_RADIUS = 0.01; // PPsigma
@@ -220,14 +218,21 @@ class NeighborHistory {
   }
 }
 
+export function depositStep(field, x, y, stepTime, target) {
+  for (let i = 0; i < PARTICLES; i++) {
+    if (target?.approachSecretion[i]) field.deposit(target.approachX[i], target.approachY[i], target.approachSecretion[i]);
+    const secretion = target ? target.secretion[i] : stepTime;
+    if (secretion > 0) field.deposit(x[i], y[i], secretion);
+  }
+}
+
 export class CollectiveChemotaxis {
   constructor({ target, simd = false, multicore = false, side = (target ? COLLECTIVE_TARGET_DEFAULTS : DEFAULTS).side,
-    start = 'Random', seed = 1, stepTime = target ? COLLECTIVE_TARGET_STEP_TIME : STEP_TIME,
+    start = 'Random', seed = 1, stepTime = STEP_TIME,
     parameters = target ? { ...COLLECTIVE_TARGET_DEFAULTS, decayTime: side } : DEFAULTS } = {}) {
     this.stepTime = stepTime;
     this.simd = simd;
     this.multicore = multicore && globalThis.crossOriginIsolated !== false;
-    this.sensitivities = target ? TRAIL_SENSITIVITIES : SENSITIVITIES;
     this.noiseScale = Math.sqrt(2 * ROTATIONAL_DIFFUSION * stepTime);
     this.x = new Float64Array(PARTICLES);
     this.y = new Float64Array(PARTICLES);
@@ -273,9 +278,9 @@ export class CollectiveChemotaxis {
           break;
       }
     }
-    this.sense(this.neighbors);
     if (this.target) this.target.restart(target, this);
-    else {
+    this.sense(this.neighbors);
+    if (this.history) {
       this.history.reset(0);
       this.history.add(0, this.neighbors);
     }
@@ -284,8 +289,8 @@ export class CollectiveChemotaxis {
   configure(parameters) {
     this.parameters = { ...this.parameters, ...parameters };
     this.decayFactor = Math.exp(-this.stepTime / this.parameters.decayTime);
-    this.chiT = this.parameters.sensitivity * this.sensitivities.translation;
-    this.chiR = this.parameters.sensitivity * this.sensitivities.rotation;
+    this.chiT = this.parameters.sensitivity * SENSITIVITIES.translation;
+    this.chiR = this.parameters.sensitivity * SENSITIVITIES.rotation;
   }
 
   restartHistory(label) {
@@ -353,7 +358,7 @@ export class CollectiveChemotaxis {
         target.approachSecretion[i] = 0;
         const vx = this.velocityX[i];
         const vy = this.velocityY[i];
-        const entry = target.entryTime(i, fromX, fromY, vx, vy, side);
+        const entry = target.entryTime(fromX, fromY, vx, vy, side);
         if (entry <= stepTime + 1e-12) {
           const approach = Math.min(entry, stepTime);
           target.approachX[i] = fromX + vx * approach;
@@ -362,14 +367,15 @@ export class CollectiveChemotaxis {
           fromX += vx * approach;
           fromY += vy * approach;
           remaining -= approach;
-          if (approach > 0) {
-            this.heading[i] += this.rotation[i] * approach + Math.sqrt(2 * ROTATIONAL_DIFFUSION * approach) * this.gaussian();
-            noiseScale = Math.sqrt(2 * ROTATIONAL_DIFFUSION * remaining);
-          }
-          this.heading[i] += Math.PI;
+          const [outX, outY] = target.reflect(fromX, fromY, vx, vy, side);
+          this.heading[i] = Math.atan2(outY, outX);
+          noiseScale = Math.sqrt(2 * ROTATIONAL_DIFFUSION * remaining);
           target.contact(i, Math.min(this.steps * stepTime + approach, (this.steps + 1) * stepTime));
-          // The field and pair forces still come from the common start of the step.
+          // Refresh angular steering at the wall, then use the reflected
+          // velocity for the rest of this step, including under inward forces.
           this.senseParticle(i, fromX, fromY);
+          this.velocityX[i] = outX;
+          this.velocityY[i] = outY;
         }
       }
       const dx = this.velocityX[i] * remaining;
@@ -379,18 +385,14 @@ export class CollectiveChemotaxis {
       if (remaining > 0) this.heading[i] += this.rotation[i] * remaining + noiseScale * this.gaussian();
       if (target) {
         target.secretion[i] = target.secrete(i, remaining);
-        if (target.inside[i] && !target.contains(x[i], y[i], side)) target.inside[i] = 0;
+        if (!target.keepOutside(this, i)) target.touching[i] = 0;
       }
     }
   }
 
   depositParticles() {
     const { stepTime, x, y, field, target } = this;
-    for (let i = 0; i < PARTICLES; i++) {
-      if (target?.approachSecretion[i]) field.deposit(target.approachX[i], target.approachY[i], target.approachSecretion[i]);
-      const secretion = target ? target.secretion[i] : stepTime;
-      if (secretion > 0) field.deposit(x[i], y[i], secretion);
-    }
+    depositStep(field, x, y, stepTime, target);
   }
 
   finishStep() {

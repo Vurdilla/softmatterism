@@ -1,4 +1,4 @@
-// The build places this worker inside the multicore demo's route so its scope
+// The build places this worker inside each multicore demo's route so its scope
 // affects only that page. It forwards requests without maintaining a cache.
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

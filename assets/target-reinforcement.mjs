@@ -30,8 +30,8 @@ export const targetInputs = (slider) => `
   </div>`).join('')}`;
 
 export function drawTargetSeries(canvas, { samples, time, ...current }, {
-  value = (point) => point.rate, axis = 'Hits per time unit', integerTicks = false, breakOnChange = false,
-  plotWindow, minimumPeak = integerTicks ? 4 : 0.2,
+  value = (point) => point.rate, axis = 'Hits per time unit', breakOnChange = false,
+  plotWindow, minimumPeak = 0.2, yAxis,
 } = {}) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -48,29 +48,31 @@ export function drawTargetSeries(canvas, { samples, time, ...current }, {
   const latest = value(current);
   const xTicks = width < 200 ? 2 : 4;
   const xStep = Math.min((plotWindow ?? Infinity) / xTicks, Math.max(1, Math.ceil((time - start) / xTicks)));
-  const peak = Math.max(minimumPeak, ...points.map((point) => value(point) ?? 0));
-  const unit = 10 ** Math.floor(Math.log10(peak / 4));
-  const step = [1, 2, 2.5, 5, 10].find((size) => size * unit >= peak / 4) * unit;
-  const yStep = integerTicks ? Math.ceil(step) : step;
+  if (!yAxis) {
+    const peak = Math.max(minimumPeak, ...points.map((point) => value(point) ?? 0));
+    const unit = 10 ** Math.floor(Math.log10(peak / 4));
+    const step = [1, 2, 2.5, 5, 10].find((size) => size * unit >= peak / 4) * unit;
+    yAxis = { max: 4 * step, ticks: [0, step, 2 * step, 3 * step, 4 * step] };
+  }
   const left = 39;
   const right = width - 19;
   const top = 23;
   const bottom = height - 34;
   const px = (value) => left + (value - start) / (xTicks * xStep) * (right - left);
-  const py = (value) => bottom - value / (4 * yStep) * (bottom - top);
+  const py = (value) => bottom - value / yAxis.max * (bottom - top);
 
   context.font = '11px system-ui, sans-serif';
   context.fillStyle = '#555651';
   context.fillText(axis, left, 12);
   context.textAlign = 'right';
-  for (let i = 0; i <= 4; i++) {
-    const y = py(yStep * i);
-    context.strokeStyle = i === 0 ? '#9b908a' : '#e1dcd7';
+  for (const tick of yAxis.ticks) {
+    const y = py(tick);
+    context.strokeStyle = tick === 0 ? '#9b908a' : '#e1dcd7';
     context.beginPath();
     context.moveTo(left, y);
     context.lineTo(right, y);
     context.stroke();
-    context.fillText(number.format(yStep * i), left - 6, y + 4);
+    context.fillText(number.format(tick), left - 6, y + 4);
   }
   context.textAlign = 'center';
   for (let i = 0; i <= xTicks; i++) {

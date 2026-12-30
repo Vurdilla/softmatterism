@@ -242,6 +242,60 @@
       ]
     },
     {
+      "collection": "tests",
+      "slug": "flocking",
+      "title": "Flocking",
+      "description": "Explore how active Brownian particles move when they turn toward nearby particles in a periodic box.",
+      "image": "flocking.webp",
+      "alt": "Active Brownian particles with heading arrows, some gathered into clusters.",
+      "order": 56,
+      "engine": "flocking.mjs",
+      "page": {
+        "explanation": "Press Play and raise A from zero to see how turning toward neighbors changes the motion. Vary the perception radius and rotational diffusion to see when groups form or disperse. Resizing the box scales the current positions. Changing N keeps the particles that remain and initializes any new ones at random. Reset randomizes all positions and headings and restarts the clock.",
+        "equations": [
+          "dᵢⱼ = minimage(xⱼ − xᵢ),   rᵢⱼ = |dᵢⱼ|,   φᵢⱼ = arg(dᵢⱼ),   eᵢ = (cos θᵢ, sin θᵢ)",
+          "U(r) = (aσ/2)[1 − r/σ]₊²,   a = 10,   σ = 0.01",
+          "dxᵢ/dt = v₀eᵢ − ∑ⱼ≠ᵢ ∇ᵢ U(rᵢⱼ),   Dₜ = 0",
+          "dθᵢ = A ∑ⱼ w(rᵢⱼ) sin(φᵢⱼ − θᵢ) dt + √(2Dᵣ) dWᵢ",
+          "w(r) = 1 − r/rₚ for 0 < r < rₚ, and 0 otherwise."
+        ],
+        "model": [
+          "The minimum image is the shortest periodic displacement in each coordinate. Positions wrap modulo the box side L. The repulsive drift uses unit mobility and has magnitude a(1 − r/σ) per pair inside σ. At exact overlap, the repulsion uses opposite directions along a fixed pair axis.",
+          "Each neighbor contributes a signed angular drift toward its bearing. The sine gives maximum magnitude at 90° and zero at 0° and 180°. Contributions add, and alignment enters the position equation through the evolving heading. Wᵢ are independent standard Wiener processes. The simulation uses Euler–Maruyama with Δt = 0.00025."
+        ]
+      }
+    },
+    {
+      "collection": "tests",
+      "slug": "negi-winkler-gompper",
+      "title": "Negi-Winkler-Gompper",
+      "description": "Explore how forward vision and polar alignment turn active Brownian particles into moving swarms.",
+      "image": "negi-winkler-gompper.webp",
+      "alt": "Active Brownian particles moving in an elongated group, with arrows showing their headings.",
+      "order": 57,
+      "engine": "negi-winkler-gompper.mjs",
+      "page": {
+        "explanation": "Press Play from the clustered start and watch for an elongated group that follows a common path. Compare Worm-like swarms with Vision only, Alignment only, or Compact groups. The presets and sliders take effect during playback. Reset starts a fresh run using the selected initial arrangement. The clustered start uses a rotated square lattice with random headings.",
+        "equations": [
+          "dᵢⱼ = minimage(xⱼ − xᵢ),   rᵢⱼ = |dᵢⱼ|,   φᵢⱼ = arg(dᵢⱼ)",
+          "Vision cone Vᵢ: rᵢⱼ ≤ 4R₀ and cos(φᵢⱼ − θᵢ) ≥ cos(half-angle). Polar neighborhood Pᵢ: rᵢⱼ ≤ 2R꜀.",
+          "dθᵢ = [Ωᵥ ∑ⱼ∈Vᵢ wᵢⱼ sin(φᵢⱼ − θᵢ) / ∑ⱼ∈Vᵢ wᵢⱼ + Ωₐ ∑ⱼ∈Pᵢ sin(θⱼ − θᵢ) / |Pᵢ|] dt + √(2Dᵣ) dWᵢ,   wᵢⱼ = exp(−rᵢⱼ/R₀)",
+          "dxᵢ = uᵢ dt,   τₘ duᵢ = [v₀eᵢ − uᵢ − ∑ⱼ≠ᵢ ∇ᵢ(U/γ)] dt + √(2Dₜ) dBᵢ,   eᵢ = (cos θᵢ, sin θᵢ)"
+        ],
+        "model": [
+          "Each angular term is zero for an empty neighborhood. Visual steering senses positions in a cone. Polar alignment senses headings throughout a disk. Both use instantaneous neighbors, and the box wraps in both directions.",
+          "The browser integrates the Langevin dynamics with diameter σ = 0.01, momentum relaxation time τₘ = 0.0008, and timestep Δt = 0.00016. Repulsion is Weeks–Chandler–Andersen, with cutoff 2¹ᐟ⁶σ. The scaled energy ε/γ is σv₀ + max(Dₜ, σ²/8). The force magnitude is capped at its value at 0.85σ to keep deep overlaps finite when the box is resized.",
+          "The Worm-like swarms preset uses Pe = σv₀/Dₜ = 70, Ωₐ/Ωᵥ = 10, and a 45° vision half-angle. The browser demo uses fewer particles than the paper. Swarm shape depends on the initial condition and the selected density. Resizing scales current positions with the box, and increasing N adds randomly placed particles."
+        ]
+      },
+      "publications": [
+        {
+          "title": "Negi, Winkler, and Gompper, Physical Review Research 6, 013118 (2024)",
+          "url": "https://doi.org/10.1103/PhysRevResearch.6.013118"
+        }
+      ]
+    },
+    {
       "collection": "chemotaxis",
       "slug": "collective-chemotaxis-multicore",
       "title": "Clustering and channelling",
@@ -278,10 +332,11 @@
       "engineLayout": "collective-target",
       "page": {
         "prompt": "Can the trail left by one particle help the others find the target?",
-        "explanation": "Watch the target flash when a particle enters. The left chart tracks hits per unit of simulation time, while the right chart counts particles inside the dashed ring. Move the target after trails have formed and watch how both measures respond.",
+        "explanation": "Use the Regime buttons to switch settings mid-run and see how the hit rate and the number of particles inside the dashed ring respond.",
         "model": [
-          "The 64 particles follow the Clustering and Following model in a periodic square. A particle reverses its intrinsic heading on entry and temporarily secretes more chemical. Excess secretion halves once per boost half-life. Physical re-entries count as new hits.",
-          "The left chart estimates the hit rate over the trailing 50 simulation time units. The right chart counts particles within the target radius plus 0.05, including particles inside the target. Changing target geometry or a model setting starts a new hit-rate window and preserves the chemical field. Moving or resizing the target over a particle adds no hit."
+          "The 64 particles start in random positions and headings in a periodic square. Reset draws a fresh set of positions and headings. The timestep and chemosensitivity match Clustering and channelling. Ultra uses four workers for chemical deposition when the browser can share memory. The available box sides are 1, 2, and 4.",
+          "When a particle center reaches the target, the normal component of its velocity reverses and the tangential component is preserved. The particle takes the reflected heading and its secretion returns to the selected peak. Excess secretion halves once per boost half-life.",
+          "The left chart estimates the hit rate over the trailing 50 simulation time units. The right chart counts particles within the target radius plus 0.05. Changing target geometry or a model setting starts a new hit-rate window and preserves the chemical field. Moving or resizing the target places any covered particle centers outside without counting a hit."
         ]
       }
     }
